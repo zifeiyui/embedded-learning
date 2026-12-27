@@ -1,0 +1,7 @@
+#include <stdio.h>   //告诉编译器：我要用“标准输入输出”工具，printf 就在里面
+
+int main(void)     //程序从这里开始执行。main 是入口，int 表示返回一个整数，void 表示不接收参数
+{
+    printf("Hello, 嵌入式!\n");     //在屏幕上打印文字。\n 是换行
+    return 0;       //告诉系统：程序正常结束
+}
