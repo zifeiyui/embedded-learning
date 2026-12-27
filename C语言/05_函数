@@ -1,0 +1,70 @@
+前四课的代码都堆在 main 里。代码一长就乱，这一课学函数：把一段功能打包起来，起个名字，以后反复调用。
+嵌入式里写的驱动基本都是函数：led_on()、led_off()、delay_ms(500)、key_scan()
+#include <stdio.h>
+
+int add(int x, int y)            //int：函数返回什么类型，这里返回一个整数
+                                  //add：函数名
+                                 //(int x, int y)：参数，调用时传进来的两个整数
+{
+    int result;
+    result = x + y;
+    return result;                 //return result;：把结果送回去
+}
+
+void led_info(int times)            //void 表示“不返回结果 void 意思是没有返回值，只执行动作
+                                    //调用时直接写：led_info(5);不用写 sum = ...
+{
+    printf("LED 准备闪烁 %d 次\n", times);
+}
+
+int main(void)
+{
+    int a = 3;
+    int b = 5;
+    int sum;
+
+    sum = add(a, b);          //调用时：把 a、b 传给 x、y，算出结果，返回给 sum
+    printf("两数之和是: %d\n", sum);
+
+    led_info(5);
+
+    return 0;
+}
+
+
+ 为什么函数要写在 main 上面？
+C 语言编译器从上往下看代码。
+如果函数写在 main 下面，编译器还没见过它，就会报错：implicit declaration / undeclared。
+零基础先记住规则：
+自己写的函数，先写在 main 上面，最省事。
+以后学大了会用“函数声明”来提前告诉编译器
+
+
+函数最大好处：复用
+led_on();
+delay_ms(500);
+led_off();
+delay_ms(500);
+不用每次复制一大堆寄存器代码，函数名一看就懂。
+这就是为什么嵌入式代码里到处是函数
+
+
+ 常见坑
+调用函数时括号别丢：add(a, b);，不是 add a b
+参数个数要匹配：add(a, b) 传两个，不能传一个
+有返回值类型 int 的函数，要写 return
+void 函数不要写 return 值;
+函数定义不要套在另一个函数里面，必须写在 main 外面
+函数里临时变量 x, y, result 是函数自己的，外面看不到
+
+
+必做练习
+写一个函数 int multiply(int a, int b)，返回 a * b，在 main 里调用并输出。
+写一个函数 void print_line(int n)，打印 n 行 ----------。
+把第 4 课的“求 1 到 n 的和”改写成函数：
+int sum_to(int n)
+在 main 里输入 n，输出 sum_to(n)。
+写一个 void blink(int times)，循环打印：
+LED 亮
+LED 灭
+重复 times 次（纯打印模拟）。
