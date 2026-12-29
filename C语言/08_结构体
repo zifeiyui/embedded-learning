@@ -1,0 +1,195 @@
+这一课把“一堆相关数据”打包成一个整体。
+嵌入式里到处都是结构体：传感器数据、串口协议帧、LED 状态、寄存器组
+#include <stdio.h>
+
+struct Sensor            //struct Sensor 是一个新类型，里面可以有不同类型的数据
+{
+    int id;
+    float temperature;
+    float voltage;
+};
+
+int main(void)
+{
+    struct Sensor s1;
+
+    s1.id = 1;            //访问成员用点号 结构体定义后面有个分号 ;
+    s1.temperature = 25.5f;
+    s1.voltage = 3.3f;
+
+    printf("传感器 %d: 温度 %.1f, 电压 %.1fV\n",
+           s1.id, s1.temperature, s1.voltage);
+
+    return 0;
+}
+
+
+ 用 typedef 给类型起短名字
+每次都写 struct Sensor 太啰嗦。嵌入式代码几乎都这样写：
+typedef struct
+{
+    int id;
+    float temperature;
+    float voltage;
+} Sensor;
+
+Sensor s1;
+typedef 的作用：给类型起别名。
+现在 Sensor 就直接当类型用，不用再写 struct
+
+
+
+结构体指针：用 -> 访问成员
+上一课学了指针，结构体配指针非常常见：
+#include <stdio.h>
+
+typedef struct
+{
+    int id;
+    float temperature;
+} Sensor;
+
+void print_sensor(Sensor *p)
+{
+    printf("id=%d, temp=%.1f\n", p->id, p->temperature);
+}
+
+int main(void)
+{
+    Sensor s = {1, 26.5f};
+
+    print_sensor(&s);
+
+    return 0;
+}
+
+
+记住两套写法：
+
+写法	场景
+s.id	普通结构体变量，用 .
+p->id	结构体指针，用 ->
+p->id 等价于 (*p).id。
+
+以后传结构体给函数，通常传指针 &s，避免复制整个结构体
+
+
+enum：给状态起名字
+嵌入式里经常需要状态：LED 灭/亮/闪，设备空闲/运行/错误。
+
+别用魔法数字 0/1/2，用枚举：
+#include <stdio.h>
+
+typedef enum
+{
+    LED_OFF = 0,
+    LED_ON,
+    LED_BLINK
+} LedState;
+
+int main(void)
+{
+    LedState state = LED_ON;
+
+    if (state == LED_ON)
+    {
+        printf("LED 点亮\n");
+    }
+    else if (state == LED_BLINK)
+    {
+        printf("LED 闪烁\n");
+    }
+    else
+    {
+        printf("LED 熄灭\n");
+    }
+
+    return 0;
+}
+LED_ON 默认等于 1，LED_BLINK 等于 2。
+用名字代替数字，代码可读性高很多
+
+综合小例子：结构体 + 枚举 + 函数
+#include <stdio.h>
+
+typedef enum
+{
+    LED_OFF = 0,
+    LED_ON
+} LedState;
+
+typedef struct
+{
+    int id;
+    LedState state;
+} Led;
+
+void led_set(Led *led, LedState state)
+{
+    led->state = state;
+}
+
+void led_print(const Led *led)
+{
+    printf("LED%d: %s\n",
+           led->id,
+           led->state == LED_ON ? "亮" : "灭");
+}
+
+int main(void)
+{
+    Led led1 = {1, LED_OFF};
+
+    led_print(&led1);
+    led_set(&led1, LED_ON);
+    led_print(&led1);
+
+    return 0;
+}
+这段结构以后写单片机点灯，几乎原样能搬过去
+
+
+嵌入式里结构体长什么样
+以后你会看到：
+typedef struct
+{
+    unsigned int CR;
+    unsigned int CFGR;
+    unsigned int CIR;
+} GPIO_TypeDef;
+
+这就是寄存器组的结构体。
+再配合上一课的指针：
+GPIO_TypeDef *GPIOA = (GPIO_TypeDef *)0x40010800;
+GPIOA->CR = ...;
+现在看不懂没关系，你只要知道：结构体 + 指针 + 地址，就是操作硬件的写法
+
+
+8. 常见坑
+结构体定义后面忘了分号
+typedef struct
+{
+    int a;
+} MyStruct;   // 这里要有 ;
+. 和 -> 用混
+
+变量：s.id
+指针：p->id
+
+结构体变量可以整体赋值
+Sensor a = {1, 25.0f};
+Sensor b;
+b = a;   // 可以
+但第 6 课的普通数组不能直接整体赋值。
+float 用 %.1f / %.2f 打印，别用 %d。
+
+9. 必做练习
+定义一个 Student 结构体：id、score，输入两个人的数据，输出分数高的那个人。
+定义 Led 结构体：id、state（用 enum），写函数 led_toggle(Led *led) 切换亮灭。
+定义 Packet 结构体：int cmd; int value;，写函数用指针解析并打印，模拟串口协议帧。
+练习用 ->：把练习 2 的 Led 用指针传给 led_toggle。
+
+
+本课一句话总结
+结构体把相关数据打包；typedef 起短名字；指针访问成员用 ->；enum 给状态起有意义的名字。
+
