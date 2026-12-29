@@ -1,0 +1,19 @@
+STM32 课程分 15 节
+按江协教程顺序，每节一个文件夹：
+
+课号	                         文件夹名           	      学什么	                  对应 C 基础
+01	lesson01_gpio_output	GPIO 输出，点 LED、蜂鸣器	宏、位运算、函数
+02	lesson02_gpio_input	按键输入、光敏传感器	if、状态变量、消抖
+03	lesson03_oled_display	OLED 显示，I2C/SPI 通信入门	数组、字符串、函数
+04	lesson04_exti_interrupt	外部中断 EXTI	中断函数、volatile
+05	lesson05_timer_interrupt	TIM 定时器中断、Delay 封装	函数、volatile
+06	lesson06_pwm_output	PWM 呼吸灯、舵机、直流电机	宏、定时器结构体
+07	lesson07_input_capture	输入捕获测频率/脉宽	中断、指针传参
+08	lesson08_encoder	编码器接口测速	状态、结构体
+09	lesson09_adc	ADC 单通道/多通道采样	数组、结构体、指针
+10	lesson10_dma	DMA 数据搬运（ADC 多通道）	指针、数组、内存
+11	lesson11_usart	USART 串口收发、printf 重定向、数据包	printf/scanf、字符串、协议
+12	lesson12_i2c	软件/硬件 I2C，读 MPU6050 / AT24C02	位运算、指针、结构体
+13	lesson13_spi	SPI 通信，W25Q64 / OLED	位运算、数组、指针
+14	lesson14_rtc_wdg_pwr	RTC 实时时钟、看门狗、低功耗模式	enum、状态机、volatile
+15	lesson15_project	综合小项目：多传感器采集 + OLED + 串口 + 状态机	全部
