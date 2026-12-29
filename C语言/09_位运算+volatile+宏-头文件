@@ -1,0 +1,205 @@
+前 8 课学的是普通程序，这一课学的是控制硬件的语言
+在单片机里，一个寄存器通常有 8 位或 32 位，每一位控制一个开关。想打开第 3 个 LED，不是赋值一个整数，而是把某一位变成 1，其他位不能动。这就靠位运算
+#include <stdio.h>
+
+int main(void)
+{
+    unsigned char a = 0b00001101;  // 13
+    unsigned char b = 0b00000101;  // 5
+
+    printf("a & b = 0b%08b\n", a & b);   // 按位与
+    printf("a | b = 0b%08b\n", a | b);   // 按位或
+    printf("a ^ b = 0b%08b\n", a ^ b);   // 按位异或
+    printf("~a    = 0b%08b\n", (unsigned char)(~a)); // 按位取反
+    printf("a << 1= 0b%08b\n", (unsigned char)(a << 1)); // 左移
+    printf("a >> 1= 0b%08b\n", (unsigned char)(a >> 1)); // 右移
+
+    return 0;
+}
+注：%b 在部分标准 C 编译器里不直接支持，Code::Blocks + MinGW 新版一般能跑；如果你的编译器报错，把 %08b 改成 %d，看十进制结果也完全能理解
+核心规则：
+
+& 按位与：都是 1 才为 1
+
+| 按位或：有 1 就为 1
+
+^ 按位异或：不同为 1，相同为 0
+
+~ 按位取反：0 变 1，1 变 0
+
+<< 左移：整体往左挪，低位补 0
+
+>> 右移：整体往右挪
+
+
+嵌入式四大神操作
+假设有一个 8 位寄存器 reg，你想控制某一位，比如第 3 位（从 0 开始数）：
+
+① 把第 n 位置 1
+reg |= (1 << 3);
+1 << 3 得到 00001000，再按位或，第 3 位变 1，其他位不变
+
+② 把第 n 位清 0
+reg &= ~(1 << 3);
+~(1 << 3) 得到 11110111，按位与后，第 3 位清 0，其他位不变。
+
+③ 翻转第 n 位
+reg ^= (1 << 3);
+异或 1 等于翻转：0 变 1，1 变 0。
+
+④ 判断第 n 位是不是 1
+if (reg & (1 << 3))
+{
+    printf("第3位是1\n");
+}
+把这四句背下来，以后点灯、读按键、配寄存器，全是这个套路
+
+
+
+#include <stdio.h>
+
+int main(void)
+{
+    unsigned char led = 0;   // 8 个 LED，初始全灭
+
+    led |= (1 << 0);         // 点亮第 0 个
+    led |= (1 << 2);         // 点亮第 2 个
+    printf("点亮0和2后: %d\n", led);
+
+    led &= ~(1 << 0);        // 熄灭第 0 个
+    printf("熄灭0后: %d\n", led);
+
+    led ^= (1 << 2);         // 翻转第 2 个
+    printf("翻转2后: %d\n", led);
+
+    if (led & (1 << 2))
+    {
+        printf("第2个 LED 现在亮着\n");
+    }
+    else
+    {
+        printf("第2个 LED 现在灭着\n");
+    }
+
+    return 0;
+}
+
+
+宏 #define：给常量/代码起名字
+#define LED_PIN 3
+#define LED_ON()  (reg |= (1 << LED_PIN))
+#define LED_OFF() (reg &= ~(1 << LED_PIN))
+以后写代码，看到 LED_ON() 比 reg |= (1 << 3) 好懂多了。
+宏在预处理阶段直接替换，不占运行开销，单片机很常用。
+
+注意：
+
+宏后面不要加分号（除非你明确需要）
+
+宏参数和整体最好加括号：#define MAX(a,b) ((a) > (b) ? (a) : (b))
+
+
+头文件：把函数和宏分开放
+以后嵌入式项目通常这样分：
+led.c      // 实现
+led.h      // 声明
+main.c     // 主程序
+
+
+led.h：
+#ifndef LED_H
+#define LED_H
+
+#define LED_PIN 3
+
+void led_on(void);
+void led_off(void);
+
+#endif
+
+
+
+main.c 里：
+#include "led.h"
+<stdio.h> 用尖括号，是系统头文件；"led.h" 用双引号，是自己写的头文件
+
+
+volatile：为什么嵌入式老看到它？
+先记结论：
+volatile 告诉编译器：这个变量的值可能随时被硬件改掉，每次用都要重新去内存读，不能优化掉。
+比如：
+volatile unsigned char flag = 0;
+
+如果串口中断里把 flag 改成 1，主循环里一直等：
+while (flag == 0)
+{
+    // 等待
+}
+
+不加 volatile，编译器可能觉得 flag 没变，把它优化成死循环或只读一次。加了 volatile，程序才会老实每次都读。
+现在先记住：
+中断里会改的变量
+硬件寄存器
+多任务共享标志
+这些都要加 volatile。
+
+
+#define GPIOA_ODR (*(volatile unsigned int *)0x4001080C)
+
+GPIOA_ODR |= (1 << 5);    // PA5 输出高电平，点亮 LED
+GPIOA_ODR &= ~(1 << 5);   // 熄灭
+
+
+拆开看：
+
+0x4001080C：GPIOA 输出寄存器地址
+
+(volatile unsigned int *)：把地址当成寄存器指针
+
+*：直接读写这个硬件地址
+
+后面就是我们刚学的位运算
+
+你现在不需要背地址，只要看懂结构：指针 + volatile + 位运算 = 操作寄存器。
+
+
+常见坑
+位运算用有符号 int 容易出问题：操作寄存器/位图时，优先用 unsigned int / unsigned char / uint8_t。
+1 << n 里 n 太大可能溢出：int 一般 32 位，n 别超过 31。
+= 和 |=、&= 别写错：reg = (1 << 3) 会把其他位全清掉，应该用 reg |=。
+宏定义别乱加分号：
+#define LED_ON() (reg |= (1 << 3));
+if (cond)
+    LED_ON()
+else
+    ...
+多一个分号可能导致 else 报错。
+
+volatile 不是“多线程锁”，它只防止编译器优化，不保证原子性。
+
+
+ 必做练习
+定义 unsigned char reg = 0;，用位运算依次：
+点亮第 1、3、5 位
+熄灭第 3 位
+判断第 5 位是否为 1
+输出每步的十进制值。
+写宏 SET_BIT(reg, n)、CLR_BIT(reg, n)、GET_BIT(reg, n)，并用它们完成练习 1。
+写一个 led.h 和 led.c，声明并实现 led_on()、led_off()，在 main.c 里调用（可以先只打印）。
+用 volatile int flag = 0; 模拟一个标志变量，写 while (flag == 0) { ... }，理解它的用途即可。
+
+11. 本课一句话总结
+置 1 用 |=，清 0 用 &=，翻转用 ^=，判断用 &；#define 起名字，volatile 防优化；指针 + 位运算 + volatile 就是操作寄存器的基本姿势。
+
+
+
+
+C 语言嵌入式最小核心全部学完：
+变量/输入输出 → 分支 → 循环 → 函数 → 数组/字符串 → 指针 → 结构体/枚举 → 位运算/宏/volatile。
+
+下一课开始正式嵌入式实战：第 10 课我会带你先用 Wokwi 在线仿真或开发板，做一个“按键控制 LED”的项目，把这些 C 知识全部串起来。
+
+跑通第 9 课练习后回我：
+
+
+
